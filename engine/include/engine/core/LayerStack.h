@@ -35,7 +35,7 @@ public:
             if (it == m_layers.end())
                 throw std::logic_error(std::string("From layer not found to transition."));
 
-            *it = std::make_unique<ToLayer>(std::forward<decltype(capturedArgs)>(capturedArgs)...);
+            *it = std::make_unique<ToLayer>(std::forward<Args>(capturedArgs)...);
         };
 
         m_queuedActions.emplace_back(std::move(factory));
@@ -45,8 +45,8 @@ public:
     void QueueInsertAbove(Args&&... args)
     {
         auto factory = [this, ... capturedArgs = std::forward<Args>(args)]() mutable {
-            auto it = FindLayer<Reference>();
             auto layer = std::make_unique<LayerToInsert>(std::move(capturedArgs)...);
+            auto it = FindLayer<Reference>();
 
             if (it == m_layers.end())
                 throw std::logic_error(std::string("Reference layer not found to insert a layer above it."));
@@ -61,8 +61,8 @@ public:
     void QueueInsertBelow(Args&&... args)
     {
         auto factory = [this, ... capturedArgs = std::forward<Args>(args)]() mutable {
-            auto it = FindLayer<Reference>();
             auto layer = std::make_unique<LayerToInsert>(std::move(capturedArgs)...);
+            auto it = FindLayer<Reference>();
 
             if (it == m_layers.end())
                 throw std::logic_error(std::string("Reference layer not found to insert a layer below it."));
