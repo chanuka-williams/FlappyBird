@@ -30,16 +30,12 @@ public:
     void QueueTransition(Args&&... args)
     {
         auto factory = [this, ... capturedArgs = std::forward<Args>(args)]() mutable {
-            auto toLayer = std::make_unique<ToLayer>(std::forward<decltype(capturedArgs)>(capturedArgs)...);
+            auto it = FindLayer<FromLayer>();
 
-            for (auto& layer : m_layers)
-            {
-                if (!dynamic_cast<FromLayer*>(layer.get()))
-                    continue;
+            if (it == m_layers.end())
+                throw std::logic_error(std::string("From layer not found to transition."));
 
-                layer = std::move(toLayer);
-                return;
-            }
+            *it = std::make_unique<ToLayer>(std::forward<decltype(capturedArgs)>(capturedArgs)...);
         };
 
         m_queuedActions.emplace_back(std::move(factory));
