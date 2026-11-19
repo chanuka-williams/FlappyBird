@@ -14,11 +14,18 @@ class LayerStack
 
 public:
     LayerStack() = default;
-    ~LayerStack() = default;
+    ~LayerStack()
+    {
+        m_isShuttingDown = true;
+    };
 
     template <std::derived_from<Layer> LayerToPush, typename... Args>
     void QueuePush(Args&&... args)
     {
+        if (m_isShuttingDown)
+            throw std::logic_error(
+                std::string("Tried to push layer onto layer stack when layer stack being destroyed."));
+
         auto factory = [this, ... capturedArgs = std::forward<Args>(args)]() mutable {
             m_layers.emplace_back(std::make_unique<LayerToPush>(std::forward<decltype(capturedArgs)>(capturedArgs)...));
         };
@@ -29,6 +36,9 @@ public:
     template <std::derived_from<Layer> FromLayer, std::derived_from<Layer> ToLayer, typename... Args>
     void QueueTransition(Args&&... args)
     {
+        if (m_isShuttingDown)
+            throw std::logic_error(std::string("Tried to transition layer when layer stack being destroyed."));
+
         auto factory = [this, ... capturedArgs = std::forward<Args>(args)]() mutable {
             auto it = FindLayer<FromLayer>();
 
@@ -44,6 +54,10 @@ public:
     template <std::derived_from<Layer> Reference, std::derived_from<Layer> LayerToInsert, typename... Args>
     void QueueInsertAbove(Args&&... args)
     {
+        if (m_isShuttingDown)
+            throw std::logic_error(
+                std::string("Tried to insert layer above another layer when layer stack being destroyed."));
+
         auto factory = [this, ... capturedArgs = std::forward<Args>(args)]() mutable {
             auto layer = std::make_unique<LayerToInsert>(std::move(capturedArgs)...);
             auto it = FindLayer<Reference>();
@@ -60,6 +74,10 @@ public:
     template <std::derived_from<Layer> Reference, std::derived_from<Layer> LayerToInsert, typename... Args>
     void QueueInsertBelow(Args&&... args)
     {
+        if (m_isShuttingDown)
+            throw std::logic_error(
+                std::string("Tried to insert layer below another layer when layer stack being destroyed."));
+
         auto factory = [this, ... capturedArgs = std::forward<Args>(args)]() mutable {
             auto layer = std::make_unique<LayerToInsert>(std::move(capturedArgs)...);
             auto it = FindLayer<Reference>();
@@ -76,6 +94,9 @@ public:
     template <std::derived_from<Layer> LayerToErase>
     void QueueRemove()
     {
+        if (m_isShuttingDown)
+            throw std::logic_error(std::string("Tried to remove layer when layer stack being destroyed."));
+
         auto factory = [this]() mutable {
             auto it = FindLayer<LayerToErase>();
 
@@ -90,7 +111,7 @@ public:
 
     void ProcessActions()
     {
-        auto actions = std::move(m_queuedActions);
+        const auto actions = std::move(m_queuedActions);
         m_queuedActions.clear();
 
         for (auto& action : actions)
@@ -128,6 +149,7 @@ private:
 private:
     std::vector<std::unique_ptr<Layer>> m_layers{};
     std::vector<UniqueAction> m_queuedActions;
+    bool m_isShuttingDown = false;
 };
 
 } // namespace engine::core
