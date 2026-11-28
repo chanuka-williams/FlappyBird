@@ -49,7 +49,9 @@ private:
     struct Model final : Concept
     {
     public:
-        explicit Model(F function) : m_function(std::move(function))
+        template <typename G>
+        requires std::is_constructible_v<F, G&&>
+        explicit Model(G&& function) : m_function(std::forward<G>(function))
         {
         }
 
