@@ -10,17 +10,17 @@ public:
 
     template <typename F>
     requires(!std::is_same_v<std::decay_t<F>, UniqueAction> && std::is_invocable_r_v<void, std::decay_t<F>&>)
-    explicit UniqueAction(F&& f)
+    explicit UniqueAction(F&& function)
     {
         using Decayed = std::decay_t<F>;
 
         if constexpr (std::is_pointer_v<Decayed> || std::is_member_pointer_v<Decayed>)
         {
-            if (f == nullptr)
+            if (function == nullptr)
                 return;
         }
 
-        m_impl = std::make_unique<Model<Decayed>>(std::forward<F>(f));
+        m_impl = std::make_unique<Model<Decayed>>(std::forward<F>(function));
     }
 
     UniqueAction(UniqueAction&&) noexcept = default;
@@ -28,7 +28,7 @@ public:
     UniqueAction(const UniqueAction&) = delete;
     UniqueAction& operator=(const UniqueAction&) = delete;
 
-    void operator()()
+    void operator()() const
     {
         m_impl->Call();
     }
@@ -48,14 +48,16 @@ private:
     template <typename F>
     struct Model final : Concept
     {
-        explicit Model(F f) : fn(std::move(f))
+        explicit Model(F function) : function(std::move(function))
         {
         }
+
         void Call() override
         {
-            fn();
+            function();
         }
-        F fn;
+
+        F function;
     };
 
     std::unique_ptr<Concept> m_impl;
