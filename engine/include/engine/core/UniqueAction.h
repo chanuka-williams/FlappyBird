@@ -48,16 +48,18 @@ private:
     template <typename F>
     struct Model final : Concept
     {
-        explicit Model(F function) : function(std::move(function))
+    public:
+        explicit Model(F function) : m_function(std::move(function))
         {
         }
 
         void Call() override
         {
-            function();
+            m_function();
         }
 
-        F function;
+    private:
+        F m_function;
     };
 
     std::unique_ptr<Concept> m_impl;
